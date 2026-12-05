@@ -219,6 +219,14 @@
 }
 .avatar-eyes.on{opacity:1}
 @media (prefers-reduced-motion: reduce){.avatar-eyes{display:none}}
+/* v118：视频显示时，把 SVG 内部所有会动的层彻底掐掉。
+   根因（2026-12-05 用户录屏）：SVG 的 .eyelid（闭眼帧）被设成 opacity:1 后没人恢复，
+   而 .mouthfx（口型动效层）因为 headBox 改成铺满，跑到鼻子位置继续动——
+   结果是「人闭着眼、鼻子那儿有张嘴在动、视频里的嘴反而不动」。
+   blinkStop() 只管了 HTML 层的 .avatar-eyes，管不到 SVG 内部，所以这里直接 CSS 掐死。 */
+.avatar.video-mode .eyelid,
+.avatar.video-mode .mouthfx,
+.avatar.video-mode .mf{display:none !important;opacity:0 !important}
 /* v106 头部微动：transform 加在**同时包住 video 和眨眼层**的容器上，
    两者一起动所以相对位置不变（Claude 2026-12-05 纠正：我原先误以为会脱节）。
    transform-origin 放脖子位置(50% 90%)，绕脖子转比绕脸中心自然。
@@ -4377,12 +4385,28 @@ const AV = {
   hideSvg(v) {
     const box = v && v.parentElement;
     const svg = box && box.querySelector('.avatar');
-    if (svg) svg.style.visibility = 'hidden';
+    if (svg) {
+      svg.style.visibility = 'hidden';
+      /* v118：不只藏起来，还要把内部的眨眼/口型层掐掉。
+         否则一旦回退（视频挂了），.eyelid 会停在"闭眼"、.mouthfx 会在错位处动。 */
+      svg.classList.add('video-mode');
+      const lids = svg.querySelectorAll('.eyelid');
+      lids.forEach((l) => { try { l.setAttribute('opacity', '0'); } catch (e) {} });
+      const mouths = svg.querySelectorAll('.mouthfx .mf');
+      mouths.forEach((m) => { try { m.style.opacity = '0'; } catch (e) {} });
+    }
   },
   showSvg(v) {
     const box = v && v.parentElement;
     const svg = box && box.querySelector('.avatar');
-    if (svg) svg.style.visibility = '';
+    if (svg) {
+      svg.style.visibility = '';
+      /* 回退到 SVG 时同样保持 video-mode：视频方案已经接管形象，SVG 只当静态底图，
+         不该再跑自己的眨眼和口型（那两套和真人素材对不上，一动就穿帮）。 */
+      svg.classList.add('video-mode');
+      svg.querySelectorAll('.eyelid').forEach((l) => { try { l.setAttribute('opacity', '0'); } catch (e) {} });
+      svg.querySelectorAll('.mouthfx .mf').forEach((m) => { try { m.style.opacity = '0'; } catch (e) {} });
+    }
   },
 /* v95：小头像（.gface 圆形图标、浮窗 .dock-face）原来是 CSS background-image 插画。
      改成真人后，background-image 会被浏览器/SW 缓存到加 ?v= 也绕不过，
@@ -8942,7 +8966,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v117';
+const BUILD = 'v118';
 (function(){
   const tag = document.getElementById('buildTag');
 
