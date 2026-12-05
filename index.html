@@ -8057,12 +8057,26 @@ function showRoleEmpty(){
       b.onclick = () => { try{ askRole(b.dataset.ask); }catch(e){} };
     });
     roleLog.insertBefore(box, roleLog.firstChild);
+    /* v119：空态已经有「可以这样问他」三个问题了，下方那条 roleChips 再列一遍就是重复。
+       在这里收起来（早于 roleChips 渲染也没关系——两处都会设，谁后到谁生效）。 */
+    const chips = document.getElementById('roleChips');
+    if (chips) chips.style.display = 'none';
   }catch(e){}
 }
 /* 一开口就把它收掉：空态只该出现在"还没人说话"的那一屏 */
 function hideRoleEmpty(){
   const b = document.getElementById('roleEmpty');
   if(b) b.remove();
+  /* v119：空态退场说明已经聊起来了，把下方推荐条放回来（现在它才是唯一一份问题） */
+  const chips = document.getElementById('roleChips');
+  if(chips){
+    const p = (typeof PERSONAS!=='undefined') ? PERSONAS[curPersona] : null;
+    if(p && p.qs && p.qs.length){
+      chips.style.display = '';
+      chips.innerHTML = p.qs.map(q=>`<button>${q}</button>`).join('');
+      chips.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{ try{ warmAnswers(); askRole(btn.textContent); }catch(e){} });
+    }
+  }
 }
 
 /* ============================================================
@@ -8161,8 +8175,19 @@ function startPersona(silent){
   roleLog.innerHTML='';              // 对话框清空重建，绝不接着上一位的话往下聊
   paintRoleArt();                    // 大屏左侧那张立绘跟着换人
   roleIntro(0, introSess, silent);
-  document.getElementById('roleChips').innerHTML = p.qs.map(q=>`<button>${q}</button>`).join('');
-  document.querySelectorAll('#roleChips button').forEach(b=>b.onclick=()=>{ warmAnswers(); askRole(b.textContent); });
+  /* v119：roleEmpty（聊天记录里的「可以这样问他」卡片）和 roleChips（下方常驻推荐条）
+     渲染的是同一组 p.qs，两个都出现就变成"同样三个问题问两遍"（用户 22:15 截图）。
+     规则：空状态有一份就够了——有 roleEmpty 时收起 chips，等真的聊起来（roleEmpty 被移除）再露出来。 */
+  const chipBox = document.getElementById('roleChips');
+  if (chipBox){
+    if (document.getElementById('roleEmpty')){
+      chipBox.style.display = 'none';
+    } else {
+      chipBox.style.display = '';
+      chipBox.innerHTML = p.qs.map(q=>`<button>${q}</button>`).join('');
+      chipBox.querySelectorAll('button').forEach(b=>b.onclick=()=>{ warmAnswers(); askRole(b.textContent); });
+    }
+  }
   document.getElementById('roleInput').placeholder = `问${p.name}一个问题……`;
 }
 
@@ -8966,7 +8991,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v118';
+const BUILD = 'v119';
 (function(){
   const tag = document.getElementById('buildTag');
 
