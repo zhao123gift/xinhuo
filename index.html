@@ -219,6 +219,18 @@
 }
 .avatar-eyes.on{opacity:1}
 @media (prefers-reduced-motion: reduce){.avatar-eyes{display:none}}
+/* v106 头部微动：transform 加在**同时包住 video 和眨眼层**的容器上，
+   两者一起动所以相对位置不变（Claude 2026-12-05 纠正：我原先误以为会脱节）。
+   transform-origin 放脖子位置(50% 90%)，绕脖子转比绕脸中心自然。
+   坑：旋转后四角会露缝，所以 overflow:hidden + 常驻 scale(1.025) 留余量。 */
+#stageAvatar,#heroAvatar{
+  overflow:hidden;
+  transform-origin:50% 90%;
+  will-change:transform;
+}
+@media (prefers-reduced-motion: reduce){
+  #stageAvatar,#heroAvatar{overflow:visible;will-change:auto}
+}
 /* 视频层的定位基准：这三个容器原本是 static，absolute 会一路找到更上层的定位元素，
    结果视频跑到别的坐标去（2026-12-05 实测：视频在播、状态 on=true，屏幕上却看不到）。 */
 #stageAvatar,#heroAvatar,.avatar-box{position:relative}
@@ -2957,7 +2969,7 @@ if(location.hash){ const h=location.hash.slice(1); if(document.getElementById('v
 /* 渲染首页与讲解页形象 */
 document.getElementById('heroAvatar').innerHTML = avatarSVG('hou');
 /* v90：首页那张脸换成真人首帧，与讲解页同一个人 */
-setTimeout(()=>{ try{ AV.still(); AV.faces(); AV.blinkStart(); }catch(e){ console.warn('AV init', e); } }, 0);   /* AV 定义在后面，必须等当前脚本执行完 */
+setTimeout(()=>{ try{ AV.still(); AV.faces(); AV.blinkStart(); AV.headStart(); }catch(e){ console.warn('AV init', e); } }, 0);   /* AV 定义在后面，必须等当前脚本执行完 */
 document.getElementById('stageAvatar').innerHTML = avatarSVG('hou');
 /* 形象落进 DOM 之后才开始驱动呼吸与眨眼 */
 LIFE.init();
@@ -4282,6 +4294,27 @@ const AV = {
     /* 不再清定时器——眨眼要一直跑。这里只把当前这一帧收掉，
        避免停止时停在"闭着眼"的状态上。 */
     document.querySelectorAll('.avatar-eyes').forEach((i) => i.classList.remove('on'));
+  },
+  /* v106 头部微动：三个互质周期(3.1/4.7/7.3s)的正弦叠加，避免单一周期被看出机械循环。
+     幅度按 Claude 建议克制：roll ±0.6°、位移 ±1.5px；另外叠一点跟 mouthEnergy 挂钩的下压，
+     让"点头"有因果而不是纯漂浮。只做 2D 仿射——yaw（侧转）在 CSS 里硬做会变形，不做。 */
+  headRAF: null,
+  headStart() {
+    if (this.headRAF) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const els = ['#stageAvatar', '#heroAvatar'].map((s) => document.querySelector(s)).filter(Boolean);
+    if (!els.length) return;
+    const TAU = Math.PI * 2;
+    const loop = () => {
+      const t = performance.now() / 1000;
+      const roll = Math.sin(t * TAU / 3.1) * 0.35 + Math.sin(t * TAU / 4.7) * 0.25;   // ±0.6°
+      const ty = Math.sin(t * TAU / 7.3) * 1.2 - (mouthEnergy || 0) * 0.8;             // ±1.5px + 能量下压
+      const s = 1.025;                                                                 // 留余量遮住旋转缝隙
+      const tf = `translateY(${ty.toFixed(2)}px) rotate(${roll.toFixed(3)}deg) scale(${s})`;
+      for (const e of els) e.style.transform = tf;
+      this.headRAF = requestAnimationFrame(loop);
+    };
+    this.headRAF = requestAnimationFrame(loop);
   },
   /* v90：首页那张脸换成真人——不播，只把视频首帧当静态图显示。
      不这么做的话，首页是 SVG 插画、讲解页是真人，像两个人。
@@ -8835,7 +8868,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v105';
+const BUILD = 'v106';
 (function(){
   const tag = document.getElementById('buildTag');
 
