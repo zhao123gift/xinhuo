@@ -201,6 +201,24 @@
 /* SVG 定妆图带 z-index:2（.stage-left .avatar），视频层不显式抬高就会永远压在它下面——
    表现是「视频在播、readyState=4、opacity=1，屏幕上却是插画」。2026-12-05 实测。 */
 .avatar-video{z-index:3}
+/* v102 呼吸微动态：视频帧是死的，加一个 ±0.4% 的极慢缩放，
+   人眼读作"在呼吸"，立刻摆脱"定帧照片"的感觉。纯 CSS，零 JS，零性能开销。 */
+@keyframes avatarBreathe{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.004)}
+}
+.avatar-video.on{animation:avatarBreathe 5.5s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.avatar-video.on{animation:none}}
+/* v103 眨眼层：与视频同尺寸(800×1066)的全幅透明 WebP，object-fit 用和视频一样的 contain，
+   所以无论容器什么比例都严丝合缝，不会因为 letterbox 错位。
+   图是 SD1.5 inpainting 整脸重绘出来的（只保留眼睛区域），不是拿肤色硬盖的。 */
+.avatar-eyes{
+  position:absolute;left:0;top:0;width:100%;height:100%;
+  object-fit:contain;opacity:0;pointer-events:none;z-index:4;
+  transition:opacity .05s linear;
+}
+.avatar-eyes.on{opacity:1}
+@media (prefers-reduced-motion: reduce){.avatar-eyes{display:none}}
 /* 视频层的定位基准：这三个容器原本是 static，absolute 会一路找到更上层的定位元素，
    结果视频跑到别的坐标去（2026-12-05 实测：视频在播、状态 on=true，屏幕上却看不到）。 */
 #stageAvatar,#heroAvatar,.avatar-box{position:relative}
@@ -4178,7 +4196,15 @@ const AV = {
         v.setAttribute('muted', '');   /* property 之外再落一个 attribute：复用时个别浏览器只认 attribute */
         v.playsInline = true;
         v.setAttribute('playsinline', '');
-        v.preload = 'none';
+  v.preload = 'none';
+        /* v103 眨眼层：与视频同尺寸同 object-fit，所以自动对齐 */
+        if (!box.querySelector('.avatar-eyes')) {
+          const eye = document.createElement('img');
+          eye.className = 'avatar-eyes';
+          eye.alt = '';
+          eye.src = 'layers/blink-half.webp';
+          box.appendChild(eye);
+        }
         v.addEventListener('error', () => {
           if (v.dataset.key) this.failed[v.dataset.key] = 1;
           v.classList.remove('on');
@@ -4226,6 +4252,34 @@ const AV = {
       try { v.currentTime = 0; } catch (e) {}
       v.classList.add('on');
     });
+    this.blinkStop();
+  },
+  /* v103 眨眼：闭眼图是 SD1.5 inpainting 整脸重绘出来的（blink-full / blink-half），
+     不是拿肤色硬盖。节奏 2.5~6 秒随机 + 15% 概率连眨两下，固定周期会被看出来。 */
+  blinkTimer: null,
+  blinkStart() {
+    if (this.blinkTimer) return;
+    const layers = () => [...document.querySelectorAll('.avatar-eyes')].filter((i) => i.getBoundingClientRect().width > 0);
+    const fire = (sel) => layers().forEach((i) => { i.src = sel; i.classList.add('on'); });
+    const clear = () => layers().forEach((i) => i.classList.remove('on'));
+    const cycle = () => {
+      fire('layers/blink-half.webp');
+      setTimeout(() => {
+        fire('layers/blink-full.webp');
+        setTimeout(() => {
+          fire('layers/blink-half.webp');
+          setTimeout(clear, 110);
+        }, 130);
+      }, 70);
+      const double = Math.random() < 0.15;
+      this.blinkTimer = setTimeout(cycle, double ? 320 : 2500 + Math.random() * 3500);
+    };
+    this.blinkTimer = setTimeout(cycle, 1200 + Math.random() * 1800);
+  },
+  blinkStop() {
+    clearTimeout(this.blinkTimer);
+    this.blinkTimer = null;
+    document.querySelectorAll('.avatar-eyes').forEach((i) => i.classList.remove('on'));
   },
   /* v90：首页那张脸换成真人——不播，只把视频首帧当静态图显示。
      不这么做的话，首页是 SVG 插画、讲解页是真人，像两个人。
@@ -4262,7 +4316,7 @@ const AV = {
   },
 };
 function mouthPulse(v){ mouthEnergy = Math.min(1.1, mouthEnergy + (v===undefined?0.4:v)); }
-function mouthStart(){
+function mouthStart(){ try{ AV.blinkStart(); }catch(e){}
   if(mouthRAF) return;
   const mouths=[...document.querySelectorAll('.avatar .mouth')];
   if(!mouths.length) return;
@@ -4388,7 +4442,7 @@ function mouthStop(){
   if(mouthRAF){cancelAnimationFrame(mouthRAF); mouthRAF=null;}
   /* v87：停口型的同时把视频也停掉，否则它会自己往下播，
      下一次开口时时间轴已经漂了。 */
-  try{ AV.stop(); }catch(e){}
+  try{ AV.stop(); }catch(e){} try{ AV.blinkStop(); }catch(e){}
   mouthEnergy=0; mouthLevel=0; visRX=1; visRY=1;
   /* 复位＝回到 base ry（1.2），与原图那道唇缝墨线同粗：多出来的那层
      等于没画。上一版这里还要把下颌补片的 transform 摘掉，补片已经删了 */
@@ -8779,7 +8833,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v101';
+const BUILD = 'v103';
 (function(){
   const tag = document.getElementById('buildTag');
 
