@@ -4218,9 +4218,13 @@ const AV = {
           box.appendChild(eye);
         }
         v.addEventListener('error', () => {
-          if (v.dataset.key) this.failed[v.dataset.key] = 1;
-          v.classList.remove('on');
-        });
+        if (v.dataset.key && v.dataset.key !== '_still') this.failed[v.dataset.key] = 1;
+        /* v109：出错时**不要**把视频藏起来。
+           藏了就露出底下的 SVG 插画——用户看到的是「讲着讲着变成插画」。
+           保留上一帧（哪怕是旧章节的画面）比露出插画好得多：
+           同一张脸，观众几乎察觉不到；换成插画等于"换了个人"。 */
+        try { v.pause(); } catch (e) {}
+      });
         box.appendChild(v);
       }
       this.els.push(v);
@@ -4252,6 +4256,10 @@ const AV = {
         if (Math.abs(v.currentTime - t) > 0.2) {
           try { v.currentTime = Math.min(t, v.duration || t); } catch (e) {}
         }
+      } else if (v.readyState >= 1 && !v.error) {
+        /* v109：元数据已到、还在缓冲——算"活着"。
+           原来只认 readyState>=2，缓冲期间会被判死，走兜底路。 */
+        alive = true;
       }
     });
     return alive;
@@ -4365,7 +4373,10 @@ function mouthStart(){ try{ AV.blinkStart(); }catch(e){}
   /* v87：先看有没有预生成视频。有就让视频接管画面，SVG 口型整段不再跑；
      900ms 内视频还没起来（404 / 解码失败 / 网络慢）就当没有，落回原路径。 */
   let usingVideo = AV.play(AUDIO.cur);
-  const videoDeadline = performance.now() + 900;
+  /* v109：原来是 900ms。公网上每段视频 300KB~1MB，手机 4G 下加载经常超过 1 秒，
+     结果就是"刚开口还正常，两三秒后变成插画"。放宽到 3.5 秒——宁可多等一会儿
+     黑着（其实不会黑，还显示着上一帧），也别中途换人。 */
+  const videoDeadline = performance.now() + 3500;
   const t0=performance.now();
   const loop=(t)=>{
     const sec=(t-t0)/1000;
@@ -8884,7 +8895,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v108';
+const BUILD = 'v110';
 (function(){
   const tag = document.getElementById('buildTag');
 

@@ -13,7 +13,7 @@
 /* v4：知识库索引换了（同义词 7→20 组、词表重建）。kb.json 走的是
    cache-first 且缓存键不带版本，不换 VER 的话，来过的访客会一直
    用本机那份旧索引检索，线上改了半天等于没改。 */
-const VER   = 'xinhui-v108';
+const VER   = 'xinhui-v110';
 const ROOT  = new URL('./', self.location.href).href;          // https://xxx/
 const IDX   = new URL('audio/index.json', self.location.href).href;
 /* 知识库索引也进预缓存：断网时问答还能检索，
