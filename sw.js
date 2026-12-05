@@ -13,7 +13,7 @@
 /* v4：知识库索引换了（同义词 7→20 组、词表重建）。kb.json 走的是
    cache-first 且缓存键不带版本，不换 VER 的话，来过的访客会一直
    用本机那份旧索引检索，线上改了半天等于没改。 */
-const VER   = 'xinhui-v110';
+const VER   = 'xinhui-v111';
 const ROOT  = new URL('./', self.location.href).href;          // https://xxx/
 const IDX   = new URL('audio/index.json', self.location.href).href;
 /* 知识库索引也进预缓存：断网时问答还能检索，
@@ -139,13 +139,14 @@ self.addEventListener('fetch', e=>{
     e.respondWith(cacheFirst(req, url));
     return;
   }
-  if(/\.(?:js|css|json|png|jpe?g|gif|svg|webp|woff2?|ttf)$/i.test(url.pathname)){
+  if(/\.(?:js|css|json|png|jpe?g|gif|svg|webp|woff2?|ttf|mp4)$/i.test(url.pathname)){
     e.respondWith(cacheFirst(req, url));
   }
 });
 
 /* 同一份文件不管带不带查询参数，都算同一份缓存 */
-function keyOf(url){ return url.origin + url.pathname; }
+/* v111：保留查询参数。原来把 ?v= 吃掉，导致「带版本号也命中旧缓存」 */
+function keyOf(url){ return url.origin + url.pathname + url.search; }
 
 async function cacheFirst(req, url){
   const c = await caches.open(VER);

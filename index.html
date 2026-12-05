@@ -4224,6 +4224,7 @@ const AV = {
            保留上一帧（哪怕是旧章节的画面）比露出插画好得多：
            同一张脸，观众几乎察觉不到；换成插画等于"换了个人"。 */
         try { v.pause(); } catch (e) {}
+        if (v.readyState === 0) this.showSvg(v);
       });
         box.appendChild(v);
       }
@@ -4236,7 +4237,7 @@ const AV = {
     const els = this.ensure();
     if (!els.length) return false;
     els.forEach((v) => {
-      const src = 'video/' + key + '.mp4';
+      const src = 'video/' + key + '.mp4?v=' + BUILD;   /* v111 带版本号，绕开任何中间层缓存 */
       if (v.dataset.key !== key) {
         v.dataset.key = key;
         v.src = src;
@@ -4245,6 +4246,7 @@ const AV = {
       const p = v.play();
       if (p && p.catch) p.catch(() => {});
       v.classList.add('on');
+      this.hideSvg(v);   /* v111 视频一上场就把 SVG 藏掉，物理上不可能露出插画 */
     });
     return true;
   },
@@ -4336,14 +4338,33 @@ const AV = {
     els.forEach((v) => {
       if (!v.dataset.key) {
         v.dataset.key = '_still';
-        v.src = 'video/c1-1.mp4';
+        v.src = 'video/c1-1.mp4?v=' + BUILD;
         v.preload = 'auto';
         try { v.load(); } catch (e) {}
       }
-      const show = () => { try { v.pause(); v.currentTime = 0; } catch (e) {} v.classList.add('on'); };
+      const show = () => {
+        try { v.pause(); v.currentTime = 0; } catch (e) {}
+        v.classList.add('on');
+        this.hideSvg(v);
+      };
       if (v.readyState >= 2) show();
       else v.addEventListener('loadeddata', show, { once: true });
     });
+  },
+  /* v111：视频一旦显示，就把底下的 SVG 定妆图**物理隐藏**。
+     原来只靠 z-index:3 盖住它（SVG 的 opacity 一直是 1），只要视频层有任何
+     一帧异常——切换 src、解码失败、层叠上下文变化——插画立刻露出来，
+     这就是用户反复说的「讲着讲着变成原来的图像」。
+     靠 z-index 遮盖挡不住所有情况；把 SVG 藏掉，它在物理上就不可能露出来。 */
+  hideSvg(v) {
+    const box = v && v.parentElement;
+    const svg = box && box.querySelector('.avatar');
+    if (svg) svg.style.visibility = 'hidden';
+  },
+  showSvg(v) {
+    const box = v && v.parentElement;
+    const svg = box && box.querySelector('.avatar');
+    if (svg) svg.style.visibility = '';
   },
 /* v95：小头像（.gface 圆形图标、浮窗 .dock-face）原来是 CSS background-image 插画。
      改成真人后，background-image 会被浏览器/SW 缓存到加 ?v= 也绕不过，
@@ -8895,7 +8916,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v110';
+const BUILD = 'v111';
 (function(){
   const tag = document.getElementById('buildTag');
 
