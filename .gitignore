@@ -1,0 +1,8 @@
+﻿# 临时与调试
+temp/
+*.tmp
+batch*.log
+# 系统
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -1,0 +1,24 @@
+{
+  "name": "薪火·西行 | 保定学院红色数字人思政展馆",
+  "short_name": "薪火·西行",
+  "description": "从 1904 年的保定初级师范学堂，到 2000 年奔赴新疆且末的 15 名毕业生：数字人讲解、校史智能问答、历史人物对话。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#150e0d",
+  "theme_color": "#150e0d",
+  "categories": ["education", "history", "reference"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "数字人讲解厅", "short_name": "听讲解", "url": "./#talk" },
+    { "name": "校史智能问答厅", "short_name": "问校史", "url": "./#qa" },
+    { "name": "精神长卷", "short_name": "时间轴", "url": "./#line" }
+  ]
+}
