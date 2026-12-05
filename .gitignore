@@ -1,4 +1,4 @@
-﻿# 临时与调试
+# 临时与调试
 temp/
 *.tmp
 batch*.log
@@ -6,3 +6,5 @@ batch*.log
 Thumbs.db
 desktop.ini
 .DS_Store
+# 插画版备份（本地备选，不入库）
+video-ink-backup/

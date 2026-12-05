@@ -198,6 +198,9 @@
   object-fit:contain;opacity:0;pointer-events:none;
   transition:opacity .18s ease-out;background:transparent}
 .avatar-video.on{opacity:1}
+/* SVG 定妆图带 z-index:2（.stage-left .avatar），视频层不显式抬高就会永远压在它下面——
+   表现是「视频在播、readyState=4、opacity=1，屏幕上却是插画」。2026-12-05 实测。 */
+.avatar-video{z-index:3}
 /* 视频层的定位基准：这三个容器原本是 static，absolute 会一路找到更上层的定位元素，
    结果视频跑到别的坐标去（2026-12-05 实测：视频在播、状态 on=true，屏幕上却看不到）。 */
 #stageAvatar,#heroAvatar,.avatar-box{position:relative}
@@ -4167,6 +4170,7 @@ const AV = {
         v = document.createElement('video');
         v.className = 'avatar-video';
         v.muted = true;
+        v.setAttribute('muted', '');   /* property 之外再落一个 attribute：复用时个别浏览器只认 attribute */
         v.playsInline = true;
         v.setAttribute('playsinline', '');
         v.preload = 'none';
@@ -8735,7 +8739,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v87';
+const BUILD = 'v89';
 (function(){
   const tag = document.getElementById('buildTag');
 
