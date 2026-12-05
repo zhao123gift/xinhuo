@@ -2173,16 +2173,16 @@ function avatarSVG(kind){
              分层模式下这里换成 head 层（透明底，四周留白不许裁）；缺图则退回整图。 -->
         <g clip-path="url(#${uid}clip)">
           <image class="portrait" data-layer="${LAYERS.on ? 'head' : 'whole'}"
-                 href="${LAYERS.on ? LAYERS.head : 'xinhe-v2.jpg'}"
-                 xlink:href="${LAYERS.on ? LAYERS.head : 'xinhe-v2.jpg'}"
+                 href="${LAYERS.head}"
+                 xlink:href="${LAYERS.head}"
                  x="${LAYERS.on ? LAYERS.headBox[0] : 0}" y="${LAYERS.on ? LAYERS.headBox[1] : 0}"
                  width="${LAYERS.on ? LAYERS.headBox[2] : 360}" height="${LAYERS.on ? LAYERS.headBox[3] : 430}"
                  preserveAspectRatio="none"
-                 onerror="if(this.dataset.layer==='head'){this.dataset.layer='whole';this.setAttribute('href','xinhe-v2.jpg');this.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href','xinhe-v2.jpg');var b=this.closest('svg').querySelector('.layer-body');if(b)b.remove();}"/>
+                 onerror="if(this.dataset.layer==='head'){this.dataset.layer='whole';this.setAttribute('href','layers/head-real.webp');this.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href','layers/head-real.webp');var b=this.closest('svg').querySelector('.layer-body');if(b)b.remove();}"/>
 
       <!-- v78 闭眼帧：与 head.webp 同一个裁切框（headBox），所以铺上去必然对齐。
            SD 局部重绘产出，眨眼时 130ms 内 opacity 0→1。 -->
-      <image class="eyelid" href="layers/head-closed.webp" xlink:href="layers/head-closed.webp"
+      <image class="eyelid" href="layers/blink-full.webp" xlink:href="layers/blink-full.webp"
              x="${LAYERS.on ? LAYERS.headBox[0] : 0}" y="${LAYERS.on ? LAYERS.headBox[1] : 0}"
              width="${LAYERS.on ? LAYERS.headBox[2] : 360}" height="${LAYERS.on ? LAYERS.headBox[3] : 430}"
              preserveAspectRatio="none" opacity="0" onerror="this.remove()"/>
@@ -8934,7 +8934,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v115';
+const BUILD = 'v116';
 (function(){
   const tag = document.getElementById('buildTag');
 
