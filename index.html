@@ -259,7 +259,7 @@
      位置按源图人脸中心（约 51% 横 / 37% 纵）反算出来，不是估的。 */
   .sec-head p.guide{display:flex;gap:11px;align-items:flex-start}
   .gface{width:46px;height:46px;flex:none;border-radius:50%;
-    background:#2a1210 url(xinhe-v2.jpg) 52% 44%/180% auto no-repeat;
+    background:#2a1210 url(layers/avatar-sq.jpg) center/cover no-repeat;   /* v92 真人头像，与讲解页同一个人 */
     border:1px solid rgba(216,180,106,.45);
     box-shadow:0 3px 10px rgba(0,0,0,.5), inset 0 0 0 2px rgba(20,13,11,.55)}
   .gsay{display:block;margin-top:5px;color:var(--gold-soft);font-size:12.5px;letter-spacing:.2px}
@@ -687,7 +687,7 @@
 body[data-view="line"] .host-dock,body[data-view="proj"] .host-dock{display:flex}
 .host-dock .dock-face{width:72px;height:88px;flex:none;padding:0;cursor:pointer;
   border-radius:12px;border:1px solid rgba(216,180,106,.35);
-  background:#2a1210 url(xinhe-v2.jpg) 52% 24%/205% auto no-repeat;
+  background:#2a1210 url(layers/avatar-dock.jpg) center/cover no-repeat;   /* v92 真人头像 */
   box-shadow:inset 0 0 0 2px rgba(20,13,11,.5), 0 6px 16px rgba(0,0,0,.5);
   transition:width .2s,height .2s,transform .15s}
 .host-dock .dock-face:hover{transform:translateY(-1px)}
@@ -735,7 +735,7 @@ body[data-view="line"] .host-dock,body[data-view="proj"] .host-dock{display:flex
 body.touring .tour-bar{display:flex;opacity:1;transform:translate(-50%,0)}
 body.touring .host-dock{display:none}   /* 带路时不叠两块浮层 */
 .tour-bar .tb-face{width:30px;height:30px;flex:none;border-radius:50%;
-  background:#2a1210 url(xinhe-v2.jpg) 52% 44%/180% auto no-repeat;
+  background:#2a1210 url(layers/avatar-sq.jpg) center/cover no-repeat;   /* v92 真人头像，与讲解页同一个人 */
   border:1px solid rgba(216,180,106,.45)}
 .tour-bar .tb-text{min-width:0;display:flex;flex-direction:column;line-height:1.25}
 .tour-bar .tb-text b{font-size:11.5px;letter-spacing:1.5px;color:var(--gold)}
@@ -1155,6 +1155,9 @@ body.touring .host-dock{display:none}   /* 带路时不叠两块浮层 */
         <div><b>2014.5.3</b><span>总书记回信</span>
           <em class="meta-note">五四青年节前夕，回信西部支教毕业生群体</em></div>
       </div>
+      <p style="margin-top:12px;font-size:12px;line-height:1.7;color:rgba(243,233,221,.5);letter-spacing:.3px">
+        数据来源：保定学院校史馆陈列与公开报道，支教人数按 2024—2025 年统计口径。上表四条均可在「校史智能问答厅」逐条查证。
+      </p>
       <div class="cta">
         <button class="btn primary" onclick="startGuided()">▶ 跟她走</button>
         <button class="btn" onclick="go('qa')">向校史提问</button>
@@ -1188,7 +1191,7 @@ body.touring .host-dock{display:none}   /* 带路时不叠两块浮层 */
       <button class="persona-card" onclick="go('talk')">
         <div class="role">展区二 · 听</div>
         <h4>数字人讲解厅</h4>
-        <p>讲解员「薪禾」分五章讲述，从 1904 年的学堂讲到且末的胡杨。预录人声，逐句字幕，可前后翻句。</p>
+        <p>讲解员「薪禾」分五章讲述，从 1904 年的学堂讲到且末的胡杨。真人形象逐帧口型、预录人声、逐句字幕，可前后翻句。</p>
       </button>
       <button class="persona-card" onclick="go('qa')">
         <div class="role">展区三 · 问</div>
@@ -1451,7 +1454,7 @@ body.touring .host-dock{display:none}   /* 带路时不叠两块浮层 */
       <span class="st st-ok" style="margin-left:10px">已上线 · 可当场验证</span></h4>
     <div class="panel" style="padding:24px">
       <ul style="font-size:13.5px;line-height:2.05;color:#c6b5a7;padding-left:18px">
-        <li><strong style="color:#f3e9dd">数字人讲解</strong>：五章 27 段、全站 108 段预录人声（讲解 27 · 人物 76 · 引导 5）；逐句字幕、口型与呼吸驱动，上一句／下一句可跨章。
+        <li><strong style="color:#f3e9dd">数字人讲解</strong>：五章 27 段、全站 108 段预录人声（讲解 27 · 人物 76 · 引导 5）；逐句字幕、真人形象 256 口型驱动，上一句／下一句可跨章。
           <span style="color:#8f8078">验证：讲解厅点任意章节，进度条走完、字幕逐词高亮。</span></li>
         <li><strong style="color:#f3e9dd">校史智能问答</strong>：39 条结构化史料；检索用<strong style="color:#f3e9dd">词表倒排索引 + 关键词重排</strong>（不依赖向量库——云端 SDK 没有 embedding 接口）；
           回答带出处，超出范围明确回答「没有对应条目」，不编造。模型接入 DeepSeek-V4.1-Flash。
@@ -2935,6 +2938,8 @@ if(location.hash){ const h=location.hash.slice(1); if(document.getElementById('v
 
 /* 渲染首页与讲解页形象 */
 document.getElementById('heroAvatar').innerHTML = avatarSVG('hou');
+/* v90：首页那张脸换成真人首帧，与讲解页同一个人 */
+setTimeout(()=>{ try{ AV.still(); AV.faces(); }catch(e){ console.warn('AV init', e); } }, 0);   /* AV 定义在后面，必须等当前脚本执行完 */
 document.getElementById('stageAvatar').innerHTML = avatarSVG('hou');
 /* 形象落进 DOM 之后才开始驱动呼吸与眨眼 */
 LIFE.init();
@@ -4216,11 +4221,46 @@ const AV = {
   stop() {
     this.els.forEach((v) => {
       try { v.pause(); } catch (e) {}
-      v.classList.remove('on');
+      /* v90：停止后回到首帧静止显示，而不是隐藏。
+         隐藏的话会露出底下的 SVG 插画——首页和讲解页就又变成两个人了。 */
+      try { v.currentTime = 0; } catch (e) {}
+      v.classList.add('on');
+    });
+  },
+  /* v90：首页那张脸换成真人——不播，只把视频首帧当静态图显示。
+     不这么做的话，首页是 SVG 插画、讲解页是真人，像两个人。
+     用视频首帧而不是另存一张图，是为了保证两处像素级一致。 */
+  still() {
+    const els = this.ensure();
+    if (!els.length) return;
+    els.forEach((v) => {
+      if (!v.dataset.key) {
+        v.dataset.key = '_still';
+        v.src = 'video/c1-1.mp4';
+        v.preload = 'auto';
+        try { v.load(); } catch (e) {}
+      }
+      const show = () => { try { v.pause(); v.currentTime = 0; } catch (e) {} v.classList.add('on'); };
+      if (v.readyState >= 2) show();
+      else v.addEventListener('loadeddata', show, { once: true });
+    });
+  },
+/* v95：小头像（.gface 圆形图标、浮窗 .dock-face）原来是 CSS background-image 插画。
+     改成真人后，background-image 会被浏览器/SW 缓存到加 ?v= 也绕不过，
+     所以干脆塞 <img> 子元素：图片走正常的 img 缓存链，换个文件名就能换掉。 */
+  faces() {
+    document.querySelectorAll('.gface, .host-dock .dock-face').forEach((el) => {
+      if (el.dataset.real === '1') return;
+      el.dataset.real = '1';
+      el.style.backgroundImage = 'none';
+      const img = document.createElement('img');
+      img.src = el.classList.contains('dock-face') ? 'layers/avatar-dock.jpg' : 'layers/avatar-sq.jpg';
+      img.alt = '';
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block';
+      el.appendChild(img);
     });
   },
 };
-
 function mouthPulse(v){ mouthEnergy = Math.min(1.1, mouthEnergy + (v===undefined?0.4:v)); }
 function mouthStart(){
   if(mouthRAF) return;
@@ -8739,7 +8779,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v89';
+const BUILD = 'v100';
 (function(){
   const tag = document.getElementById('buildTag');
 
