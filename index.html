@@ -4595,8 +4595,16 @@ function initTalk(){
     const wasPlay = playing;
     playing=false;
     TTS.stop(); AUDIO.stop();
-    loadChapter(+b.dataset.i, {announce:true});
-    if(wasPlay) setSub('已选择：' + CHAPTERS[chIdx].name + '。点「开始讲解」重新开始。');
+    loadChapter(+b.dataset.i, {announce:!wasPlay});
+    /* v117：正在播放时点章节，直接接着念新的一章。
+       原来一律停下并要求再点「开始讲解」，手机上一句话中途换章要多点一次。
+       注意：unlock/play 必须在**这次点击的同步调用栈里**，不能 setTimeout——
+       手机浏览器只认"手指还在屏幕上"那一下，延后就要用户再点一次才能出声。 */
+    if(wasPlay){
+      playing = true;
+      AUDIO.reset(); AUDIO.unlock();
+      speakLine();
+    }
     syncPlayBtn();
   });
   /* 这一下点击是整段讲解里唯一确定在用户手势内的一刻。音频上下文必须
@@ -8934,7 +8942,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v116';
+const BUILD = 'v117';
 (function(){
   const tag = document.getElementById('buildTag');
 
