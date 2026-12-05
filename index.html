@@ -2957,7 +2957,7 @@ if(location.hash){ const h=location.hash.slice(1); if(document.getElementById('v
 /* 渲染首页与讲解页形象 */
 document.getElementById('heroAvatar').innerHTML = avatarSVG('hou');
 /* v90：首页那张脸换成真人首帧，与讲解页同一个人 */
-setTimeout(()=>{ try{ AV.still(); AV.faces(); }catch(e){ console.warn('AV init', e); } }, 0);   /* AV 定义在后面，必须等当前脚本执行完 */
+setTimeout(()=>{ try{ AV.still(); AV.faces(); AV.blinkStart(); }catch(e){ console.warn('AV init', e); } }, 0);   /* AV 定义在后面，必须等当前脚本执行完 */
 document.getElementById('stageAvatar').innerHTML = avatarSVG('hou');
 /* 形象落进 DOM 之后才开始驱动呼吸与眨眼 */
 LIFE.init();
@@ -4202,7 +4202,7 @@ const AV = {
           const eye = document.createElement('img');
           eye.className = 'avatar-eyes';
           eye.alt = '';
-          eye.src = 'layers/blink-half.webp';
+          eye.src = 'layers/blink-full.webp';
           box.appendChild(eye);
         }
         v.addEventListener('error', () => {
@@ -4257,28 +4257,30 @@ const AV = {
   /* v103 眨眼：闭眼图是 SD1.5 inpainting 整脸重绘出来的（blink-full / blink-half），
      不是拿肤色硬盖。节奏 2.5~6 秒随机 + 15% 概率连眨两下，固定周期会被看出来。 */
   blinkTimer: null,
+  /* v105：眨眼改成常驻。人在不说话时也眨眼——原来只在播放时启动，
+     首页和停止后那张脸 8 秒不眨一次，像被定格的真人照片。
+     现在：静止 4~9 秒一次（慢、稀疏），说话 2.5~6 秒一次（正常节奏）。
+     用同一个定时器循环，只是间隔不同，所以不会出现"两套节奏打架"。 */
   blinkStart() {
-    if (this.blinkTimer) return;
+    if (this.blinkTimer) return;   // 幂等：已经在跑就不重复启动
     const layers = () => [...document.querySelectorAll('.avatar-eyes')].filter((i) => i.getBoundingClientRect().width > 0);
-    const fire = (sel) => layers().forEach((i) => { i.src = sel; i.classList.add('on'); });
+    const fire = () => layers().forEach((i) => { i.src = 'layers/blink-full.webp'; i.classList.add('on'); });
     const clear = () => layers().forEach((i) => i.classList.remove('on'));
-    const cycle = () => {
-      fire('layers/blink-half.webp');
-      setTimeout(() => {
-        fire('layers/blink-full.webp');
-        setTimeout(() => {
-          fire('layers/blink-half.webp');
-          setTimeout(clear, 110);
-        }, 130);
-      }, 70);
-      const double = Math.random() < 0.15;
-      this.blinkTimer = setTimeout(cycle, double ? 320 : 2500 + Math.random() * 3500);
+    const nextGap = () => {
+      const talking = (typeof AUDIO !== 'undefined') && AUDIO.sounding;
+      return talking ? (2500 + Math.random() * 3500) : (4000 + Math.random() * 5000);
     };
-    this.blinkTimer = setTimeout(cycle, 1200 + Math.random() * 1800);
+    const cycle = () => {
+      fire();
+      setTimeout(clear, 140);
+      const double = Math.random() < 0.12;
+      this.blinkTimer = setTimeout(cycle, double ? 320 : nextGap());
+    };
+    this.blinkTimer = setTimeout(cycle, 800 + Math.random() * 1500);
   },
   blinkStop() {
-    clearTimeout(this.blinkTimer);
-    this.blinkTimer = null;
+    /* 不再清定时器——眨眼要一直跑。这里只把当前这一帧收掉，
+       避免停止时停在"闭着眼"的状态上。 */
     document.querySelectorAll('.avatar-eyes').forEach((i) => i.classList.remove('on'));
   },
   /* v90：首页那张脸换成真人——不播，只把视频首帧当静态图显示。
@@ -8833,7 +8835,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v103';
+const BUILD = 'v105';
 (function(){
   const tag = document.getElementById('buildTag');
 
