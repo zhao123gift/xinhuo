@@ -2067,8 +2067,8 @@ const LAYERS = {
   on: !/[?&]layers=0/.test(location.search),
   /* 路径可用 query 覆盖（`&laybody=…&layhead=…`）：测试用现成整图顶替两张层文件，
      验的是「管线结构」而不是「画得好不好」。 */
-  body: (new URLSearchParams(location.search).get('laybody')) || 'xinhe-v2.jpg',
-  head: (new URLSearchParams(location.search).get('layhead')) || 'layers/head.webp',
+  body: (new URLSearchParams(location.search).get('laybody')) || 'layers/body-real.jpg',   /* v114 换成真人同色底，不再用插画全身 */
+  head: (new URLSearchParams(location.search).get('layhead')) || 'layers/head-real.webp',   /* v114 换成真人头部 */
   /* head 层已经裁到「头的外接框」：画布 360x430 对应 900x1075 像素，
      所以这里的 x/y/w/h 就是那 616x585 的框换算成单位。不裁的话，整画布的头层
      会在暗角上透出一层纸色，屏幕上就是一道"内框"。 */
@@ -8934,7 +8934,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v113';
+const BUILD = 'v114';
 (function(){
   const tag = document.getElementById('buildTag');
 
