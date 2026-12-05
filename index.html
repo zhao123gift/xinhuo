@@ -8846,8 +8846,10 @@ IDLE.init();
       /* v107：新 SW 接管后自动重载一次。
          原来只 reg.update()，但当前页面已经用旧缓存渲染完了——新版本装好
          之后要等访客自己再刷一次才看得到，表现就是「打开先是旧图，过会儿才变」。
-         这里监听 controllerchange，新版本一接管就 reload，只刷一次（用标志位防循环）。 */
-      if(!window.__swRefreshed){
+         这里监听 controllerchange，新版本一接管就 reload，只刷一次（标志位防循环）。
+         注意：只有「本来就有 controller」才是升级场景。首次访问时 clients.claim()
+         同样会触发 controllerchange，那时重载等于让新访客白刷一次，所以要先判断。 */
+      if(!window.__swRefreshed && navigator.serviceWorker.controller){
         navigator.serviceWorker.addEventListener('controllerchange', ()=>{
           if(window.__swRefreshed) return;
           window.__swRefreshed = true;
@@ -8882,7 +8884,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v107';
+const BUILD = 'v108';
 (function(){
   const tag = document.getElementById('buildTag');
 
