@@ -4304,6 +4304,9 @@ const AV = {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const els = ['#stageAvatar', '#heroAvatar'].map((s) => document.querySelector(s)).filter(Boolean);
     if (!els.length) return;
+    /* v107：transform 只加在**内容**上（video + 眨眼层），不加在容器上。
+       原来加在容器上，整块相框跟着一起转——看着像"整张图在晃"而不是"头在动"。 */
+    const parts = () => els.flatMap((e) => [...e.querySelectorAll('.avatar-video, .avatar-eyes')]);
     const TAU = Math.PI * 2;
     const loop = () => {
       const t = performance.now() / 1000;
@@ -4311,7 +4314,7 @@ const AV = {
       const ty = Math.sin(t * TAU / 7.3) * 1.2 - (mouthEnergy || 0) * 0.8;             // ±1.5px + 能量下压
       const s = 1.025;                                                                 // 留余量遮住旋转缝隙
       const tf = `translateY(${ty.toFixed(2)}px) rotate(${roll.toFixed(3)}deg) scale(${s})`;
-      for (const e of els) e.style.transform = tf;
+      for (const p of parts()) p.style.transform = tf;
       this.headRAF = requestAnimationFrame(loop);
     };
     this.headRAF = requestAnimationFrame(loop);
@@ -8840,6 +8843,17 @@ IDLE.init();
     navigator.serviceWorker.register('sw.js', {scope:'./'}).then(reg=>{
       if(reg.waiting) reg.waiting.postMessage({type:'skip'});
       try{ reg.update(); }catch(e){}
+      /* v107：新 SW 接管后自动重载一次。
+         原来只 reg.update()，但当前页面已经用旧缓存渲染完了——新版本装好
+         之后要等访客自己再刷一次才看得到，表现就是「打开先是旧图，过会儿才变」。
+         这里监听 controllerchange，新版本一接管就 reload，只刷一次（用标志位防循环）。 */
+      if(!window.__swRefreshed){
+        navigator.serviceWorker.addEventListener('controllerchange', ()=>{
+          if(window.__swRefreshed) return;
+          window.__swRefreshed = true;
+          location.reload();
+        });
+      }
       /* 以前装过的设备：每次打开顺手补齐漏掉的音频 */
       setTimeout(()=>{
         const c = navigator.serviceWorker.controller;
@@ -8868,7 +8882,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v106';
+const BUILD = 'v107';
 (function(){
   const tag = document.getElementById('buildTag');
 

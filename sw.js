@@ -13,7 +13,7 @@
 /* v4：知识库索引换了（同义词 7→20 组、词表重建）。kb.json 走的是
    cache-first 且缓存键不带版本，不换 VER 的话，来过的访客会一直
    用本机那份旧索引检索，线上改了半天等于没改。 */
-const VER   = 'xinhui-v106';
+const VER   = 'xinhui-v107';
 const ROOT  = new URL('./', self.location.href).href;          // https://xxx/
 const IDX   = new URL('audio/index.json', self.location.href).href;
 /* 知识库索引也进预缓存：断网时问答还能检索，
@@ -21,7 +21,7 @@ const IDX   = new URL('audio/index.json', self.location.href).href;
 const KBIDX = new URL('kb/kb.json', self.location.href).href;
 /* 讲解员的定妆图也得进预缓存：这是页面上最重的一块视觉，
    断网时如果它没存下来，讲解页只剩一片空地，人就没了 */
-const IMG   = new URL('xinhe-v2.jpg', self.location.href).href;
+const IMG   = new URL('layers/avatar-sq.jpg', self.location.href).href;   /* v107：换成真人头像，别再预缓存插画 */
 const CORE  = [ROOT, IDX, KBIDX, IMG];
 
 /* ---------- 安装：先把壳存下来 ---------- */
