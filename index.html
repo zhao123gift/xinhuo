@@ -4241,12 +4241,22 @@ const AV = {
       if (v.dataset.key !== key) {
         v.dataset.key = key;
         v.src = src;
+        v.classList.remove('on');   /* v112 换源即撤下，避免「新视频没画面、旧帧还挂着」的残影 */
       }
+      /* v112：交接要原子。原来这里一上来就 hideSvg + add('on')，
+         但那一刻视频还没有第一帧 —— 结果是相框空白（用户 20:53 截图第一张）。
+         正确顺序：先让 SVG 顶着，等视频真出画（loadeddata）再一次性换人。 */
       try { v.currentTime = 0; } catch (e) {}
+      const handover = () => {
+        v.classList.add('on');
+        this.hideSvg(v);          // 有画面了才藏 SVG
+      };
+      if (v.readyState >= 2) handover();
+      else {
+        v.addEventListener('loadeddata', handover, { once: true });
+      }
       const p = v.play();
       if (p && p.catch) p.catch(() => {});
-      v.classList.add('on');
-      this.hideSvg(v);   /* v111 视频一上场就把 SVG 藏掉，物理上不可能露出插画 */
     });
     return true;
   },
@@ -4269,10 +4279,18 @@ const AV = {
   stop() {
     this.els.forEach((v) => {
       try { v.pause(); } catch (e) {}
-      /* v90：停止后回到首帧静止显示，而不是隐藏。
-         隐藏的话会露出底下的 SVG 插画——首页和讲解页就又变成两个人了。 */
-      try { v.currentTime = 0; } catch (e) {}
-      v.classList.add('on');
+      /* v112：停止后回到首帧静止显示。
+         但只有在**真的有画面**时才上图；readyState<2 时上的是黑框，
+         会同时和 SVG 一起"可见"（两个都显示），也等于空白。
+         这种情况退回 SVG——它本来就是为了兜这个底。 */
+      if (v.readyState >= 2 && !v.error) {
+        try { v.currentTime = 0; } catch (e) {}
+        v.classList.add('on');
+        this.hideSvg(v);
+      } else {
+        v.classList.remove('on');
+        this.showSvg(v);
+      }
     });
     this.blinkStop();
   },
@@ -8916,7 +8934,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v111';
+const BUILD = 'v113';
 (function(){
   const tag = document.getElementById('buildTag');
 
