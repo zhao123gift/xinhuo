@@ -1378,7 +1378,7 @@ body.touring .host-dock{display:none}   /* 带路时不叠两块浮层 */
       <div class="role-main">
         <div class="persona-grid" id="personaGrid"></div>
         <div class="snd-row">
-          <button class="build" id="buildTag" aria-label="本机正在运行的版本，点一下清缓存重新加载" title="本机正在运行的版本。点一下清缓存重新加载">v124</button>
+          <button class="build" id="buildTag" aria-label="本机正在运行的版本，点一下清缓存重新加载" title="本机正在运行的版本。点一下清缓存重新加载">v125</button>
           <button class="snd-tog" id="roleSnd" title="人物开口说话会占用你的扬声器">声音：开</button>
           <button class="snd-tog" id="roleReplay" title="重听屏幕上正在说的这句">▶ 重听</button>
         </div>
@@ -9090,7 +9090,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v124';
+const BUILD = 'v125';
 (function(){
   const tag = document.getElementById('buildTag');
 
