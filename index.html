@@ -1357,7 +1357,7 @@ body.touring .host-dock{display:none}   /* 带路时不叠两块浮层 */
       <div class="role-main">
         <div class="persona-grid" id="personaGrid"></div>
         <div class="snd-row">
-          <button class="build" id="buildTag" aria-label="本机正在运行的版本，点一下清缓存重新加载" title="本机正在运行的版本。点一下清缓存重新加载">v122</button>
+          <button class="build" id="buildTag" aria-label="本机正在运行的版本，点一下清缓存重新加载" title="本机正在运行的版本。点一下清缓存重新加载">v123</button>
           <button class="snd-tog" id="roleSnd" title="人物开口说话会占用你的扬声器">声音：开</button>
           <button class="snd-tog" id="roleReplay" title="重听屏幕上正在说的这句">▶ 重听</button>
         </div>
@@ -4394,6 +4394,10 @@ const AV = {
     this.boxes.forEach((p) => {
       const v = p.active;
       if (!v) return;
+      /* v122：隐藏的盒子不预载首帧。原来两处（首页头像 / 讲解页头像）一起预载，
+         没显示的那个会被浏览器中断请求，sitecheck 就报 c1-1.mp4 (net::ERR_ABORTED)。
+         它出现时 play() 会自己装 src，不需要这里操心。 */
+      if (!p.box || p.box.getBoundingClientRect().width === 0) return;
       if (!v.dataset.key) {
         v.dataset.key = '_still';
         v.src = 'video/c1-1.mp4?v=' + BUILD;
@@ -9034,7 +9038,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v122';
+const BUILD = 'v123';
 (function(){
   const tag = document.getElementById('buildTag');
 
