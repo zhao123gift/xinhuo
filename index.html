@@ -33,14 +33,35 @@
           （图已经做好，1200×630，直接传即可，不用重新生成）。
        ③ 每次发布 sharecode 会变，这两行要跟着换。
      ============================================================ -->
-<link rel="canonical" href="https://xinhuo-xixing.app.workbuddy.host/?sharecode=YCA7V6WDLZ&amp;shareId=f3e4c734d797493aaa50b4ac322122cf">
-<meta property="og:image" content="https://xinhuo-xixing.app.workbuddy.host/share-cover.jpg">
+<link rel="canonical" href="https://zhao123gift.github.io/xinhuo/">
+<meta property="og:image" content="https://zhao123gift.github.io/xinhuo/share-cover.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="薪火·西行 数字展馆：从红二师到且末">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="薪火·西行">
 <meta property="og:locale" content="zh_CN">
+<meta property="og:url" content="https://zhao123gift.github.io/xinhuo/">
+<!-- v124：canonical / og 按实际域名走。
+     以前这两行写死 workbuddy 宿主（带 sharecode），而主站是 github.io：
+       · 分享到微信/QQ 时缩略图去 workbuddy 域取，那边要 sharecode 才给，封面经常是空的
+       · 搜索引擎看到 canonical 指向另一个域名，可能干脆不收录 github.io 这份
+     现在静态写 github.io（主站，爬虫读得到），到了官方宿主再由下面这段脚本换回去。 -->
+<script>
+(function(){
+  try{
+    if(location.hostname !== 'zhao123gift.github.io'){
+      var base = location.origin + location.pathname;
+      var c = document.querySelector('link[rel="canonical"]');
+      if(c) c.href = base;
+      var ou = document.querySelector('meta[property="og:url"]');
+      if(ou) ou.content = base;
+      var og = document.querySelector('meta[property="og:image"]');
+      if(og) og.content = location.origin + '/share-cover.jpg';
+    }
+  }catch(e){}
+})();
+</script>
 <!-- 装进手机主屏：展馆现场最需要「全屏、脱网、一点就进」 -->
 <!-- 清单内联成 data URI：这台主机的 WAF 按请求用途把 manifest 请求拦成 403
        （页内 fetch 同 URL 却是 200），内联后浏览器不再发那次请求。
@@ -1357,7 +1378,7 @@ body.touring .host-dock{display:none}   /* 带路时不叠两块浮层 */
       <div class="role-main">
         <div class="persona-grid" id="personaGrid"></div>
         <div class="snd-row">
-          <button class="build" id="buildTag" aria-label="本机正在运行的版本，点一下清缓存重新加载" title="本机正在运行的版本。点一下清缓存重新加载">v123</button>
+          <button class="build" id="buildTag" aria-label="本机正在运行的版本，点一下清缓存重新加载" title="本机正在运行的版本。点一下清缓存重新加载">v124</button>
           <button class="snd-tog" id="roleSnd" title="人物开口说话会占用你的扬声器">声音：开</button>
           <button class="snd-tog" id="roleReplay" title="重听屏幕上正在说的这句">▶ 重听</button>
         </div>
@@ -8997,6 +9018,37 @@ IDLE.init();
     navigator.serviceWorker.register('sw.js', {scope:'./'}).then(reg=>{
       if(reg.waiting) reg.waiting.postMessage({type:'skip'});
       try{ reg.update(); }catch(e){}
+      /* v124：新版本装好了要**说出来**。
+         原来只靠"下次打开时 controllerchange 自动重载"，访客当场看不到：
+         手机上一直是旧版，还以为改动没生效（v119→v120 就是这样才发现不了）。
+         现在装好就弹一条底部提示，点一下立刻换新。 */
+      const showUpdateBar = ()=>{
+        if(document.getElementById('swUpdateBar')) return;
+        const bar = document.createElement('div');
+        bar.id = 'swUpdateBar';
+        bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:9999;' +
+          'display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:999px;' +
+          'background:rgba(28,18,16,.95);color:#f3e9d8;border:1px solid rgba(216,180,106,.45);' +
+          'box-shadow:0 8px 24px rgba(0,0,0,.45);font:13px/1.2 system-ui;max-width:calc(100vw - 32px)';
+        const t = document.createElement('span');
+        t.textContent = '发现新版本';
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = '点此刷新';
+        b.style.cssText = 'border:0;border-radius:999px;padding:6px 12px;font:inherit;font-weight:700;' +
+          'background:linear-gradient(145deg,#c7402f,#8c1f19);color:#fff;cursor:pointer';
+        b.onclick = ()=> location.reload();
+        bar.appendChild(t); bar.appendChild(b);
+        document.body.appendChild(bar);
+      };
+      const watch = (w)=>{
+        if(!w) return;
+        w.addEventListener('statechange', ()=>{
+          if(w.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar();
+        });
+      };
+      watch(reg.installing || reg.waiting);
+      reg.addEventListener('updatefound', ()=> watch(reg.installing));
       /* v107：新 SW 接管后自动重载一次。
          原来只 reg.update()，但当前页面已经用旧缓存渲染完了——新版本装好
          之后要等访客自己再刷一次才看得到，表现就是「打开先是旧图，过会儿才变」。
@@ -9038,7 +9090,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v123';
+const BUILD = 'v124';
 (function(){
   const tag = document.getElementById('buildTag');
 

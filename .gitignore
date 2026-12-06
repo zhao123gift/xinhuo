@@ -11,3 +11,5 @@ video-ink-backup/
 
 # 嘴部放大批处理的断点标记
 *.amp*
+# 视频备份（本地留档，不入库）
+video-*-backup/
