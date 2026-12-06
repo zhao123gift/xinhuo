@@ -1357,7 +1357,7 @@ body.touring .host-dock{display:none}   /* 带路时不叠两块浮层 */
       <div class="role-main">
         <div class="persona-grid" id="personaGrid"></div>
         <div class="snd-row">
-          <button class="build" id="buildTag" aria-label="本机正在运行的版本，点一下清缓存重新加载" title="本机正在运行的版本。点一下清缓存重新加载">v121</button>
+          <button class="build" id="buildTag" aria-label="本机正在运行的版本，点一下清缓存重新加载" title="本机正在运行的版本。点一下清缓存重新加载">v122</button>
           <button class="snd-tog" id="roleSnd" title="人物开口说话会占用你的扬声器">声音：开</button>
           <button class="snd-tog" id="roleReplay" title="重听屏幕上正在说的这句">▶ 重听</button>
         </div>
@@ -4258,6 +4258,17 @@ const AV = {
     setTimeout(() => { try { this.blinkStart(); } catch (e) {} }, 850);
     this.boxes.forEach((p) => {
       const cur = p.active;
+      /* v121：同一段落直接接着播（首页静止的 still 就是 c1-1）。
+         原来这里会给另一个 <video> 再发一次同样的请求，前一次被 abort，
+         sitecheck 因此报 video/c1-1.mp4 (net::ERR_ABORTED)。 */
+      if (cur && cur.dataset.key === key && !cur.error) {
+        cur.classList.add('on');
+        this.hideSvg(cur);
+        try { cur.currentTime = 0; } catch (e) {}
+        const pr0 = cur.play();
+        if (pr0 && pr0.catch) pr0.catch(() => {});
+        return;
+      }
       const nxt = (cur === p.list[0]) ? p.list[1] : p.list[0];
       const src = 'video/' + key + '.mp4?v=' + BUILD;   /* v111 带版本号，绕开任何中间层缓存 */
       nxt.dataset.key = key;
@@ -4999,6 +5010,17 @@ function loadSDK(timeout){
 }
 
 const bootAI = async ()=>{
+  /* v121：只在官方宿主上尝试云端模型。
+     站点同时发布在 github.io，而云端接口不带跨域头，从 github.io 调用必然
+     CORS 失败——控制台两条红字 + 一次白跑的请求（sitecheck 的 16 条问题全是它）。
+     访客在这里本来就只能走本地检索，不如干脆不发请求，徽标老实显示「本地检索」。 */
+  const AI_HOSTS = ['xinhuo-xixing.app.workbuddy.host'];
+  if(AI_HOSTS.indexOf(location.hostname) < 0){
+    aiBadge('本地检索', false);
+    console.info('[AI] 非官方宿主（' + location.hostname + '），跳过云端模型，走本地检索');
+    try{ AI._ready && AI._ready(); }catch(e){}
+    return;
+  }
   try{
     aiBadge('正在接通 AI…', false);
     const ok = await loadSDK(8000);
@@ -9012,7 +9034,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v121';
+const BUILD = 'v122';
 (function(){
   const tag = document.getElementById('buildTag');
 
