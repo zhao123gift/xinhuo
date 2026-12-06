@@ -8,3 +8,6 @@ desktop.ini
 .DS_Store
 # 插画版备份（本地备选，不入库）
 video-ink-backup/
+
+# 嘴部放大批处理的断点标记
+*.amp*
