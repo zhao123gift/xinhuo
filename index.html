@@ -1357,7 +1357,7 @@ body.touring .host-dock{display:none}   /* 带路时不叠两块浮层 */
       <div class="role-main">
         <div class="persona-grid" id="personaGrid"></div>
         <div class="snd-row">
-          <button class="build" id="buildTag" aria-label="本机正在运行的版本，点一下清缓存重新加载" title="本机正在运行的版本。点一下清缓存重新加载">v84</button>
+          <button class="build" id="buildTag" aria-label="本机正在运行的版本，点一下清缓存重新加载" title="本机正在运行的版本。点一下清缓存重新加载">v120</button>
           <button class="snd-tog" id="roleSnd" title="人物开口说话会占用你的扬声器">声音：开</button>
           <button class="snd-tog" id="roleReplay" title="重听屏幕上正在说的这句">▶ 重听</button>
         </div>
@@ -4202,95 +4202,109 @@ LIFE.wordKick = function(){ this.kickAt = performance.now(); };
    所以关掉 video/ 目录，展馆行为和 v86 完全一致。 */
 const AV = {
   els: [],
+  boxes: [],                 /* v120：每个盒子两个 <video> 交替（双缓冲），切章不再黑屏 */
   failed: {},
+  suppressBlinkUntil: 0,     /* v120：切章后 800ms 内不眨眼，避免旧闭眼帧叠到新画面 */
   ensure() {
     if (this.els.length) return this.els;
     ['#stageAvatar', '#heroAvatar'].forEach((sel) => {
       const box = document.querySelector(sel);
       if (!box) return;
-      let v = box.querySelector('.avatar-video');
-      if (!v) {
-        v = document.createElement('video');
+      const makeVideo = () => {
+        const v = document.createElement('video');
         v.className = 'avatar-video';
         v.muted = true;
         v.setAttribute('muted', '');   /* property 之外再落一个 attribute：复用时个别浏览器只认 attribute */
         v.playsInline = true;
         v.setAttribute('playsinline', '');
-  v.preload = 'none';
-        /* v103 眨眼层：与视频同尺寸同 object-fit，所以自动对齐 */
-        if (!box.querySelector('.avatar-eyes')) {
-          const eye = document.createElement('img');
-          eye.className = 'avatar-eyes';
-          eye.alt = '';
-          eye.src = 'layers/blink-full.webp';
-          box.appendChild(eye);
-        }
+        v.preload = 'none';
         v.addEventListener('error', () => {
-        if (v.dataset.key && v.dataset.key !== '_still') this.failed[v.dataset.key] = 1;
-        /* v109：出错时**不要**把视频藏起来。
-           藏了就露出底下的 SVG 插画——用户看到的是「讲着讲着变成插画」。
-           保留上一帧（哪怕是旧章节的画面）比露出插画好得多：
-           同一张脸，观众几乎察觉不到；换成插画等于"换了个人"。 */
-        try { v.pause(); } catch (e) {}
-        if (v.readyState === 0) this.showSvg(v);
-      });
+          if (v.dataset.key && v.dataset.key !== '_still') this.failed[v.dataset.key] = 1;
+          /* v109：出错时**不要**把视频藏起来。藏了就露出底下的 SVG 插画。 */
+          try { v.pause(); } catch (e) {}
+          if (v.readyState === 0) this.showSvg(v);
+        });
         box.appendChild(v);
+        return v;
+      };
+      const a = box.querySelector('.avatar-video') || makeVideo();
+      const b = makeVideo();
+      if (!box.querySelector('.avatar-eyes')) {
+        /* v103 眨眼层：与视频同尺寸同 object-fit，所以自动对齐 */
+        const eye = document.createElement('img');
+        eye.className = 'avatar-eyes';
+        eye.alt = '';
+        eye.src = 'layers/blink-full.webp';
+        box.appendChild(eye);
       }
-      this.els.push(v);
+      this.boxes.push({ box, list: [a, b], active: a });
     });
+    this.els = this.boxes.flatMap((p) => p.list);
     return this.els;
   },
   play(key) {
     if (!key || this.failed[key]) return false;
     const els = this.ensure();
     if (!els.length) return false;
-    els.forEach((v) => {
+    /* v120：切章用双缓冲。原来直接改同一个 <video> 的 src，改的那一刻旧帧就没了，
+       新帧又要等下载 → 相框整块变黑（用户 2026-12-06 手机截图）。
+       现在：新章节装到**另一个** <video> 上，等它出画（loadeddata）才换 on 类，
+       旧帧一直可见到最后一步，中间不存在"两边都没画面"的时刻。 */
+    this.suppressBlinkUntil = performance.now() + 800;
+    try { this.blinkStop(); } catch (e) {}   /* v120：切章当场收掉正在闪的闭眼层 */
+    /* v120：连定时器一起掐掉——只靠 suppress 变量不够，因为一次眨眼可能已经排好
+       "140ms 后收"的回调，切章后它仍会把闭眼层挂上去。850ms 后重新起搏。 */
+    if (this.blinkTimer) { clearTimeout(this.blinkTimer); this.blinkTimer = null; }
+    setTimeout(() => { try { this.blinkStart(); } catch (e) {} }, 850);
+    this.boxes.forEach((p) => {
+      const cur = p.active;
+      const nxt = (cur === p.list[0]) ? p.list[1] : p.list[0];
       const src = 'video/' + key + '.mp4?v=' + BUILD;   /* v111 带版本号，绕开任何中间层缓存 */
-      if (v.dataset.key !== key) {
-        v.dataset.key = key;
-        v.src = src;
-        v.classList.remove('on');   /* v112 换源即撤下，避免「新视频没画面、旧帧还挂着」的残影 */
-      }
-      /* v112：交接要原子。原来这里一上来就 hideSvg + add('on')，
-         但那一刻视频还没有第一帧 —— 结果是相框空白（用户 20:53 截图第一张）。
-         正确顺序：先让 SVG 顶着，等视频真出画（loadeddata）再一次性换人。 */
-      try { v.currentTime = 0; } catch (e) {}
+      nxt.dataset.key = key;
+      if (nxt.getAttribute('src') !== src) nxt.src = src;
+      nxt.classList.remove('on');
+      /* v120：交接令牌。连续快速切章时，上一章的 loadeddata 可能在新一章之后才到，
+         那个过期的 handover 会把"现在正在显示的那个"的 on 撤掉 —— 黑屏就是这么来的。 */
+      p.token = (p.token || 0) + 1;
+      const token = p.token;
       const handover = () => {
-        v.classList.add('on');
-        this.hideSvg(v);          // 有画面了才藏 SVG
+        if (p.token !== token) return;   /* 过期交接，直接丢弃 */
+        nxt.classList.add('on');         /* 新画面先上 */
+        cur.classList.remove('on');      /* 再撤旧帧：顺序反了就会闪一下黑 */
+        p.active = nxt;
+        this.hideSvg(nxt);
       };
-      if (v.readyState >= 2) handover();
-      else {
-        v.addEventListener('loadeddata', handover, { once: true });
-      }
-      const p = v.play();
-      if (p && p.catch) p.catch(() => {});
+      try { nxt.currentTime = 0; } catch (e) {}
+      if (nxt.readyState >= 2) handover();
+      else nxt.addEventListener('loadeddata', handover, { once: true });
+      const pr = nxt.play();
+      if (pr && pr.catch) pr.catch(() => {});
     });
     return true;
   },
   sync(t) {
     let alive = false;
-    this.els.forEach((v) => {
+    this.boxes.forEach((p) => {
+      const v = p.active;                     /* v120：只校准正在显示的那个 */
+      if (!v) return;
       if (v.readyState >= 2 && !v.error) {
         alive = true;
         if (Math.abs(v.currentTime - t) > 0.2) {
           try { v.currentTime = Math.min(t, v.duration || t); } catch (e) {}
         }
       } else if (v.readyState >= 1 && !v.error) {
-        /* v109：元数据已到、还在缓冲——算"活着"。
-           原来只认 readyState>=2，缓冲期间会被判死，走兜底路。 */
+        /* v109：元数据已到、还在缓冲——算"活着" */
         alive = true;
       }
     });
     return alive;
   },
   stop() {
-    this.els.forEach((v) => {
+    this.boxes.forEach((p) => {
+      const v = p.active;
+      if (!v) return;
       try { v.pause(); } catch (e) {}
-      /* v112：停止后回到首帧静止显示。
-         但只有在**真的有画面**时才上图；readyState<2 时上的是黑框，
-         会同时和 SVG 一起"可见"（两个都显示），也等于空白。
-         这种情况退回 SVG——它本来就是为了兜这个底。 */
+      /* v112：停止后回到首帧静止显示；只有**真的有画面**时才上图。 */
       if (v.readyState >= 2 && !v.error) {
         try { v.currentTime = 0; } catch (e) {}
         v.classList.add('on');
@@ -4312,7 +4326,12 @@ const AV = {
   blinkStart() {
     if (this.blinkTimer) return;   // 幂等：已经在跑就不重复启动
     const layers = () => [...document.querySelectorAll('.avatar-eyes')].filter((i) => i.getBoundingClientRect().width > 0);
-    const fire = () => layers().forEach((i) => { i.src = 'layers/blink-full.webp'; i.classList.add('on'); });
+    const fire = () => {
+      /* v120：切章后 800ms 内不闪。闭眼图是按第一章那张脸重绘的，
+         换到别的章节时再闪，观众会看到"闭眼的脸"和"正在讲的脸"对不上。 */
+      if (performance.now() < (this.suppressBlinkUntil || 0)) return;
+      layers().forEach((i) => { i.src = 'layers/blink-full.webp'; i.classList.add('on'); });
+    };
     const clear = () => layers().forEach((i) => i.classList.remove('on'));
     const nextGap = () => {
       const talking = (typeof AUDIO !== 'undefined') && AUDIO.sounding;
@@ -4361,7 +4380,9 @@ const AV = {
   still() {
     const els = this.ensure();
     if (!els.length) return;
-    els.forEach((v) => {
+    this.boxes.forEach((p) => {
+      const v = p.active;
+      if (!v) return;
       if (!v.dataset.key) {
         v.dataset.key = '_still';
         v.src = 'video/c1-1.mp4?v=' + BUILD;
@@ -8991,7 +9012,7 @@ IDLE.init();
    这里做两件事：① 把版本号摆在人物页上，肉眼可查；② 主动跟线上 sw.js
    对一次版本，对不上就清掉本机缓存重载一次（sessionStorage 防循环）。
    ============================================================ */
-const BUILD = 'v119';
+const BUILD = 'v120';
 (function(){
   const tag = document.getElementById('buildTag');
 
