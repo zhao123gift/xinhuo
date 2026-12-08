@@ -13,7 +13,7 @@
 /* v4：知识库索引换了（同义词 7→20 组、词表重建）。kb.json 走的是
    cache-first 且缓存键不带版本，不换 VER 的话，来过的访客会一直
    用本机那份旧索引检索，线上改了半天等于没改。 */
-const VER   = 'xinhui-v126';
+const VER   = 'xinhui-v127';
 const ROOT  = new URL('./', self.location.href).href;          // https://xxx/
 const IDX   = new URL('audio/index.json', self.location.href).href;
 /* 知识库索引也进预缓存：断网时问答还能检索，
@@ -155,12 +155,29 @@ async function cacheFirst(req, url){
   if(hit) return hit;
   try{
     const res = await fetch(req);
-    if(res && res.ok && res.type === 'basic') c.put(key, res.clone());
+    if(res && res.ok && res.type === 'basic'){
+      c.put(key, res.clone());
+      if(/\.mp4$/i.test(url.pathname)) trimVideos(c).catch(()=>{});
+    }
     return res;
   }catch(err){
     const back = await c.match(key);
     if(back) return back;
     throw err;
+  }
+}
+
+/* v127：给视频缓存加个上限。
+   108 段 × 约 700KB ≈ 80MB，全看完会一直堆在 Cache Storage 里；
+   手机浏览器配额一紧就整体清缓存，反而第二遍更慢。
+   超过 MAX_VIDEOS 段就把最早放进来的删掉（caches.keys() 是按插入顺序）。 */
+const MAX_VIDEOS = 40;
+async function trimVideos(c){
+  const keys = await c.keys();
+  const vids = keys.filter(k => /\.mp4$/i.test(new URL(k.url).pathname));
+  if(vids.length <= MAX_VIDEOS) return;
+  for(const k of vids.slice(0, vids.length - MAX_VIDEOS)){
+    try{ await c.delete(k); }catch(e){}
   }
 }
 
