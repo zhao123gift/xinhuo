@@ -189,6 +189,9 @@
   .ring:nth-child(2){width:470px;height:470px;border-style:dashed;border-color:rgba(179,36,43,.3);animation-duration:38s;animation-direction:reverse}
   @keyframes spin{to{transform:rotate(360deg)}}
   .hero-art .avatar-box{position:relative;z-index:2;border-radius:14px;overflow:hidden;border:1px solid rgba(216,180,106,.35);box-shadow:0 8px 24px rgba(0,0,0,.55)}
+  .hero-art .avatar-box::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;
+    background:radial-gradient(circle at 50% 42%,transparent 48%,rgba(18,12,11,.42) 100%)}
+  .hero-art .avatar-box .avatar-video{filter:brightness(.93) contrast(1.04)}
   /* 讲解员在门口迎宾的那句话：桌面端不显示（桌面她是整块立绘，不需要自我介绍），
      窄屏才出现——手机上她原本是 display:none，一半访客打开首页根本没见过这个人。
      见 @media(max-width:980px) 里 .hero-art 的新排法。 */
