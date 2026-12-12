@@ -138,12 +138,12 @@
   }
   .brand b{font-size:15px;letter-spacing:2px;font-weight:600}
   .brand span{font-size:11px;color:var(--muted);letter-spacing:1px}
-  nav.tabs{display:flex;gap:2px;flex-wrap:wrap}
+  nav.tabs{display:flex;gap:2px;flex-wrap:nowrap}
   nav.tabs .sm{display:none}
   nav.tabs button{
     background:none;border:0;color:var(--muted);cursor:pointer;
-    font-size:14px;padding:9px 15px;border-radius:8px;font-family:inherit;
-    transition:.2s;letter-spacing:.5px;
+    font-size:13.5px;padding:8px 12px;border-radius:8px;font-family:inherit;
+    transition:.2s;letter-spacing:.3px;white-space:nowrap;
   }
   nav.tabs button:hover{color:var(--text);background:rgba(255,255,255,.05)}
   nav.tabs button.on{color:#fff;background:linear-gradient(180deg,rgba(179,36,43,.9),rgba(122,17,25,.9));box-shadow:0 2px 12px rgba(179,36,43,.35)}
@@ -188,7 +188,7 @@
     border:1px solid rgba(216,180,106,.25);animation:spin 26s linear infinite}
   .ring:nth-child(2){width:470px;height:470px;border-style:dashed;border-color:rgba(179,36,43,.3);animation-duration:38s;animation-direction:reverse}
   @keyframes spin{to{transform:rotate(360deg)}}
-  .hero-art .avatar-box{position:relative;z-index:2}
+  .hero-art .avatar-box{position:relative;z-index:2;border-radius:14px;overflow:hidden;border:1px solid rgba(216,180,106,.35);box-shadow:0 8px 24px rgba(0,0,0,.55)}
   /* 讲解员在门口迎宾的那句话：桌面端不显示（桌面她是整块立绘，不需要自我介绍），
      窄屏才出现——手机上她原本是 display:none，一半访客打开首页根本没见过这个人。
      见 @media(max-width:980px) 里 .hero-art 的新排法。 */
@@ -318,7 +318,7 @@
      位置按源图人脸中心（约 51% 横 / 37% 纵）反算出来，不是估的。 */
   .sec-head p.guide{display:flex;gap:11px;align-items:flex-start}
   .gface{width:46px;height:46px;flex:none;border-radius:50%;
-    background:#2a1210 url(layers/avatar-sq.jpg) center/cover no-repeat;   /* v92 真人头像，与讲解页同一个人 */
+    background:#2a1210 url(layers/avatar-dock.jpg) 50% 24%/135% no-repeat;   /* v92 真人头像，深底构图避免白边 */
     border:1px solid rgba(216,180,106,.45);
     box-shadow:0 3px 10px rgba(0,0,0,.5), inset 0 0 0 2px rgba(20,13,11,.55)}
   .gsay{display:block;margin-top:5px;color:var(--gold-soft);font-size:12.5px;letter-spacing:.2px}
@@ -339,10 +339,10 @@
 
   /* ---------- NARRATOR ---------- */
   .stage{display:grid;grid-template-columns:400px 1fr;gap:28px;padding:30px;align-items:center}
-  .stage-left{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;position:relative;min-height:420px}
+  .stage-left{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;position:relative;min-height:360px}
   .stage-left::after{content:"";position:absolute;top:30px;width:340px;height:340px;border-radius:50%;
     background:radial-gradient(circle,rgba(224,69,63,.22),transparent 65%);filter:blur(6px)}
-  .stage-left .avatar{position:relative;z-index:2;width:296px;height:354px}
+  .stage-left .avatar{position:relative;z-index:2;width:min(296px,36vh);height:min(354px,43vh);max-height:520px}
   .name-tag{position:relative;z-index:3;
     background:rgba(18,13,12,.85);border:1px solid var(--line);border-radius:999px;padding:7px 18px;
     font-size:13px;letter-spacing:2px;color:var(--gold-soft);white-space:nowrap}
@@ -794,7 +794,7 @@ body[data-view="line"] .host-dock,body[data-view="proj"] .host-dock{display:flex
 body.touring .tour-bar{display:flex;opacity:1;transform:translate(-50%,0)}
 body.touring .host-dock{display:none}   /* 带路时不叠两块浮层 */
 .tour-bar .tb-face{width:30px;height:30px;flex:none;border-radius:50%;
-  background:#2a1210 url(layers/avatar-sq.jpg) center/cover no-repeat;   /* v92 真人头像，与讲解页同一个人 */
+  background:#2a1210 url(layers/avatar-dock.jpg) 50% 24%/135% no-repeat;   /* v92 真人头像 */
   border:1px solid rgba(216,180,106,.45)}
 .tour-bar .tb-text{min-width:0;display:flex;flex-direction:column;line-height:1.25}
 .tour-bar .tb-text b{font-size:11.5px;letter-spacing:1.5px;color:var(--gold)}
@@ -4494,7 +4494,7 @@ const AV = {
       el.dataset.real = '1';
       el.style.backgroundImage = 'none';
       const img = document.createElement('img');
-      img.src = el.classList.contains('dock-face') ? 'layers/avatar-dock.jpg' : 'layers/avatar-sq.jpg';
+      img.src = 'layers/avatar-dock.jpg';
       img.alt = '';
       img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block';
       el.appendChild(img);
