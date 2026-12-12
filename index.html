@@ -4295,6 +4295,9 @@ const AV = {
       }
       const nxt = (cur === p.list[0]) ? p.list[1] : p.list[0];
       const src = 'video/' + key + '.mp4?v=' + BUILD;   /* v111 带版本号，绕开任何中间层缓存 */
+      if (nxt.getAttribute('src') && nxt.getAttribute('src') !== src) {
+        try { nxt.pause(); nxt.removeAttribute('src'); nxt.load(); } catch (e) {}
+      }
       nxt.dataset.key = key;
       if (nxt.getAttribute('src') !== src) nxt.src = src;
       nxt.classList.remove('on');
